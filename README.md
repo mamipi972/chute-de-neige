@@ -45,7 +45,8 @@ Labels below are given in English, with the French name in brackets.
 - **With the green "Code ▸ Download ZIP" button**: the folder is called
   `chute-de-neige-main`. Rename it **`chute-de-neige`**, or GIMP will not
   see the plug-in.
-- **With Git**, straight into the plug-ins folder:
+- **With Git**, from your personal plug-ins folder (see
+  [Installation](#installation)):
 
   ```bash
   git clone https://github.com/mamipi972/chute-de-neige.git
@@ -54,30 +55,70 @@ Labels below are given in English, with the French name in brackets.
 ## Installation
 
 1. Copy the **`chute-de-neige`** folder (containing `chute-de-neige.py` and
-   `chute_de_neige_core.py`) into GIMP 3's plug-ins folder:
-   - **Windows**: `%APPDATA%\GIMP\3.0\plug-ins\` — nothing else to do;
-   - **macOS**: `~/Library/Application Support/GIMP/3.0/plug-ins/`, then in a
+   `chute_de_neige_core.py`) into your **personal plug-ins folder**. For
+   GIMP 3.2:
+   - **Windows**: `%APPDATA%\GIMP\3.2\plug-ins\`, that is
+     `C:\Users\<your name>\AppData\Roaming\GIMP\3.2\plug-ins\` — nothing else
+     to do. The `AppData` folder is hidden: type `%APPDATA%\GIMP` in File
+     Explorer's address bar to go straight there;
+   - **macOS**: `~/Library/Application Support/GIMP/3.2/plug-ins/`, then in a
      terminal:
 
      ```bash
-     chmod +x ~/Library/Application\ Support/GIMP/3.0/plug-ins/chute-de-neige/chute-de-neige.py
+     chmod +x ~/Library/Application\ Support/GIMP/3.2/plug-ins/chute-de-neige/chute-de-neige.py
      ```
 
-   - **Linux**: `~/.config/GIMP/3.0/plug-ins/`, then:
+   - **Linux**: `~/.config/GIMP/3.2/plug-ins/`, then:
 
      ```bash
-     chmod +x ~/.config/GIMP/3.0/plug-ins/chute-de-neige/chute-de-neige.py
+     chmod +x ~/.config/GIMP/3.2/plug-ins/chute-de-neige/chute-de-neige.py
      ```
 
-     With the Flatpak: `~/.var/app/org.gimp.GIMP/config/GIMP/3.0/plug-ins/`.
-2. The number may be `3.2` depending on your version. The exact path is shown
-   in **Edit ▸ Preferences ▸ Folders ▸ Plug-ins**.
+     With the Flatpak: `~/.var/app/org.gimp.GIMP/config/GIMP/3.2/plug-ins/`.
+2. The number follows your GIMP version: `3.2` for GIMP 3.2, `3.0` for
+   GIMP 3.0. To check, open **Edit ▸ Preferences ▸ Folders ▸ Plug-ins**
+   (*Édition ▸ Préférences ▸ Dossiers ▸ Greffons*). GIMP lists two folders
+   there:
+   - the **first** one is your personal folder (on Windows, inside
+     `AppData\Roaming`): **this is the one to use**;
+   - the second one belongs to GIMP's installation (`…\Programs\GIMP 3\…` or
+     `C:\Program Files\GIMP 3\…`). Avoid it: updating or reinstalling GIMP
+     may replace it, and under `C:\Program Files` you need administrator
+     rights to write there.
 3. The folder must keep the name **`chute-de-neige`**, the same as the
-   script, or GIMP will not show the plug-in.
+   script, and hold both files directly:
+   `…\plug-ins\chute-de-neige\chute-de-neige.py`. With another name
+   (`chute-de-neige-main`) or an extra folder level left by unzipping
+   (`chute-de-neige\chute-de-neige\`), GIMP will not show the plug-in.
 4. Restart GIMP. The plug-in is in **Filters ▸ Animation ▸ Snowfall…** (*Chute de neige…* in French)
 
-If the menu entry does not appear, start GIMP from a terminal: the plug-in's
-error message is printed there.
+### If the menu entry does not appear
+
+1. Check the location first (steps 1 to 3 above): it is the most common
+   cause.
+2. Close GIMP, then start it from a terminal to read its messages:
+   - **Windows**: open **PowerShell** (not the **Run** dialog), paste this
+     command, then press Enter:
+
+     ```powershell
+     & "$(Get-ItemProperty Registry::'HKEY_*\Software\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-3*' | Select-Object -ExpandProperty InstallLocation)bin\gimp" --verbose --console-messages
+     ```
+
+     With GIMP installed from the Microsoft Store:
+     `gimp-3 --verbose --console-messages`.
+   - **macOS**:
+
+     ```bash
+     /Applications/GIMP.app/Contents/MacOS/gimp --verbose --console-messages
+     ```
+
+   - **Linux**: `gimp --verbose --console-messages`; with the Flatpak:
+     `flatpak run org.gimp.GIMP --verbose --console-messages`.
+
+   If no line mentions `chute-de-neige`, GIMP does not see the folder: go
+   back to step 1. If a line mentions it, the Python error should follow,
+   with its line number. On Windows it may be missing: GIMP runs Python
+   plug-ins there without a console.
 
 ## Usage
 
@@ -208,8 +249,9 @@ on it; the animation's settings are picked up there.
 
 The **Reset** button restores the original settings. To also clear
 the remembered settings, delete `chute-de-neige-last.json` from GIMP's
-profile folder (`%APPDATA%\GIMP\3.0\`, `~/Library/Application Support/GIMP/3.0/`
-or `~/.config/GIMP/3.0/`).
+profile folder, the one that holds `plug-ins` (`%APPDATA%\GIMP\3.2\`,
+`~/Library/Application Support/GIMP/3.2/` or `~/.config/GIMP/3.2/`; `3.0`
+with GIMP 3.0).
 
 ## Scripting
 

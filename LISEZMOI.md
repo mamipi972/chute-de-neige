@@ -47,7 +47,8 @@ l'exemple.*
 - **Avec le bouton vert « Code ▸ Download ZIP »** : le dossier s'appelle
   `chute-de-neige-main`. Renommez-le **`chute-de-neige`**, sinon GIMP ne
   verra pas le greffon.
-- **Avec Git**, directement dans le dossier des greffons :
+- **Avec Git**, depuis votre dossier personnel de greffons (voir
+  [Installation](#installation)) :
 
   ```bash
   git clone https://github.com/mamipi972/chute-de-neige.git
@@ -56,30 +57,69 @@ l'exemple.*
 ## Installation
 
 1. Copiez le dossier **`chute-de-neige`** (avec `chute-de-neige.py` et
-   `chute_de_neige_core.py` dedans) dans le dossier des greffons de GIMP 3 :
-   - **Windows** : `%APPDATA%\GIMP\3.0\plug-ins\` — rien d'autre à faire ;
-   - **macOS** : `~/Library/Application Support/GIMP/3.0/plug-ins/`, puis
+   `chute_de_neige_core.py` dedans) dans votre **dossier personnel de
+   greffons**. Pour GIMP 3.2 :
+   - **Windows** : `%APPDATA%\GIMP\3.2\plug-ins\`, c'est-à-dire
+     `C:\Users\<votre nom>\AppData\Roaming\GIMP\3.2\plug-ins\` — rien d'autre
+     à faire. Le dossier `AppData` est caché : tapez `%APPDATA%\GIMP` dans la
+     barre d'adresse de l'Explorateur pour y aller directement ;
+   - **macOS** : `~/Library/Application Support/GIMP/3.2/plug-ins/`, puis
      dans un terminal :
 
      ```bash
-     chmod +x ~/Library/Application\ Support/GIMP/3.0/plug-ins/chute-de-neige/chute-de-neige.py
+     chmod +x ~/Library/Application\ Support/GIMP/3.2/plug-ins/chute-de-neige/chute-de-neige.py
      ```
 
-   - **Linux** : `~/.config/GIMP/3.0/plug-ins/`, puis :
+   - **Linux** : `~/.config/GIMP/3.2/plug-ins/`, puis :
 
      ```bash
-     chmod +x ~/.config/GIMP/3.0/plug-ins/chute-de-neige/chute-de-neige.py
+     chmod +x ~/.config/GIMP/3.2/plug-ins/chute-de-neige/chute-de-neige.py
      ```
 
-     Avec GIMP en Flatpak : `~/.var/app/org.gimp.GIMP/config/GIMP/3.0/plug-ins/`.
-2. Le numéro peut être `3.2` selon votre version. Le chemin exact se lit dans
-   **Édition ▸ Préférences ▸ Dossiers ▸ Greffons**.
-3. Le dossier doit garder le nom **`chute-de-neige`**, celui du script :
-   sinon GIMP ne montre pas le greffon.
+     Avec GIMP en Flatpak : `~/.var/app/org.gimp.GIMP/config/GIMP/3.2/plug-ins/`.
+2. Le numéro suit votre version de GIMP : `3.2` pour GIMP 3.2, `3.0` pour
+   GIMP 3.0. Pour le vérifier, ouvrez **Édition ▸ Préférences ▸ Dossiers ▸
+   Greffons**. GIMP y liste deux dossiers :
+   - le **premier** est votre dossier personnel (sous Windows, dans
+     `AppData\Roaming`) : **c'est celui qu'il faut prendre** ;
+   - le second appartient à l'installation de GIMP (`…\Programs\GIMP 3\…` ou
+     `C:\Program Files\GIMP 3\…`). Évitez-le : une mise à jour ou une
+     réinstallation de GIMP peut le remplacer, et sous `C:\Program Files` il
+     faut des droits d'administrateur pour y écrire.
+3. Le dossier doit garder le nom **`chute-de-neige`**, celui du script, et
+   contenir directement les deux fichiers :
+   `…\plug-ins\chute-de-neige\chute-de-neige.py`. Avec un autre nom
+   (`chute-de-neige-main`) ou un dossier en trop créé par la décompression
+   (`chute-de-neige\chute-de-neige\`), GIMP ne montre pas le greffon.
 4. Redémarrez GIMP. Le greffon est dans **Filtres ▸ Animation ▸ Chute de neige…**
 
-Si le menu n'apparaît pas, lancez GIMP depuis un terminal : le message
-d'erreur du greffon s'y affiche.
+### Si le menu n'apparaît pas
+
+1. Vérifiez d'abord l'emplacement (étapes 1 à 3 ci-dessus) : c'est la cause
+   la plus fréquente.
+2. Fermez GIMP, puis relancez-le depuis un terminal pour lire ses messages :
+   - **Windows** : ouvrez **PowerShell** (pas la fenêtre **Exécuter**),
+     collez cette commande, puis appuyez sur Entrée :
+
+     ```powershell
+     & "$(Get-ItemProperty Registry::'HKEY_*\Software\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-3*' | Select-Object -ExpandProperty InstallLocation)bin\gimp" --verbose --console-messages
+     ```
+
+     Avec GIMP installé depuis le Microsoft Store :
+     `gimp-3 --verbose --console-messages`.
+   - **macOS** :
+
+     ```bash
+     /Applications/GIMP.app/Contents/MacOS/gimp --verbose --console-messages
+     ```
+
+   - **Linux** : `gimp --verbose --console-messages` ; avec Flatpak :
+     `flatpak run org.gimp.GIMP --verbose --console-messages`.
+
+   Si aucune ligne ne mentionne `chute-de-neige`, GIMP ne voit pas le
+   dossier : revenez à l'étape 1. Si une ligne le mentionne, l'erreur Python
+   devrait suivre, avec son numéro de ligne. Sous Windows, elle peut manquer :
+   GIMP y lance les greffons Python sans console.
 
 ## Utilisation
 
@@ -216,9 +256,9 @@ relancez le greffon dessus, les réglages de l'animation y sont repris.
 
 Le bouton **Réinitialiser** revient aux réglages d'origine. Pour effacer aussi
 les derniers réglages mémorisés, supprimez le fichier
-`chute-de-neige-last.json` du dossier de profil de GIMP
-(`%APPDATA%\GIMP\3.0\`, `~/Library/Application Support/GIMP/3.0/` ou
-`~/.config/GIMP/3.0/`).
+`chute-de-neige-last.json` du dossier de profil de GIMP, celui qui contient
+`plug-ins` (`%APPDATA%\GIMP\3.2\`, `~/Library/Application Support/GIMP/3.2/`
+ou `~/.config/GIMP/3.2/` ; `3.0` avec GIMP 3.0).
 
 ## Utilisation en script
 
