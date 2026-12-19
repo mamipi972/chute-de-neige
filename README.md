@@ -40,7 +40,7 @@ Labels below are given in English, with the French name in brackets.
 ## Download
 
 - **Easiest**: in [Releases](https://github.com/mamipi972/chute-de-neige/releases),
-  download `chute-de-neige-1.2.zip` and unzip it. It contains the
+  download `chute-de-neige-1.3.zip` and unzip it. It contains the
   `chute-de-neige` folder, already correctly named.
 - **With the green "Code ▸ Download ZIP" button**: the folder is called
   `chute-de-neige-main`. Rename it **`chute-de-neige`**, or GIMP will not
@@ -253,7 +253,10 @@ python3 chute_de_neige_core.py photo.png output_folder --modele tempete
 - A GIF keeps only 256 colours and on/off transparency: soft flake edges
   suffer a little. Animated WebP keeps them.
 - **What takes time.** Computing the snow is fast (around 10 ms per frame at
-  1280 × 724). What is slow is GIMP's work on the layers: slow snow means many
+  1280 × 724, measured outside GIMP). With version 1.2, creation took 90 to
+  175 ms per frame in GIMP: the rest goes into exchanging pixels with GIMP.
+  Version 1.3 reads and writes pixels in GIMP's own format to reduce that
+  cost. Then: slow snow means many
   frames (162 for a background falling in 12.9 s), about 450 MB of layers at
   1280 × 724, and GIMP's playback and GIF export must go through all of them.
   The status line warns above 100 frames. To speed things up: a less slow
@@ -262,8 +265,8 @@ python3 chute_de_neige_core.py photo.png output_folder --modele tempete
   directly, without copying the image; a source animation's layers are only
   read if you choose "Existing animation"; and the frames have no
   transparency channel when the background has none (a quarter less memory).
-- The duration of each step (start-up, reading, window, creation, display) is
-  written to `chute-de-neige-durees.log` in GIMP's profile folder (last 30
+- The duration of each step (start-up, reading, window, creation — split into
+  computing, writing layers and the progress window —, display) is written to `chute-de-neige-durees.log` in GIMP's profile folder (last 30
   runs). Attach it to any report about slowness.
 - On error, details are written to `chute-de-neige-erreurs.log` in GIMP's
   profile folder. Please attach this file to any bug report.
@@ -328,8 +331,8 @@ They cannot check that the real GIMP behaves like the stand-in.
 
 ## Verification status
 
-Status as of **19 December 2026**, version **1.2** (the tests in GIMP were
-done with the 1.1 versions).
+Status as of **19 December 2026**, version **1.3** (the tests in GIMP were
+done with versions 1.1 and 1.2).
 
 **Tried in a real GIMP**, by the author, on **Windows** with **GIMP 3.2.6**:
 
@@ -339,19 +342,21 @@ done with the 1.1 versions).
 - when GIMP's language is changed, the menu entry and the window switch
   between French and English;
 - the new animated image is created, and GIMP's playback opens on it, slowly
-  when there are many frames (hence the changes in version 1.2).
+  when there are many frames (hence the changes in version 1.2);
+- version 1.2, two runs recorded in the timing log: start-up 1.1 s, image
+  reading 0.4–0.5 s, window 1 s, 100 frames at 926 × 657 created in 9.4 s,
+  51 frames at 1095 × 806 in 8.9 s.
 
-**Verified outside GIMP**: 72 tests pass (engine, plug-in through a stand-in
+**Verified outside GIMP**: 75 tests pass (engine, plug-in through a stand-in
 for the GIMP API, GTK 3 window on a virtual display). Each key behaviour was
 deliberately broken to make sure the tests catch it. These tests cannot prove
 that the real GIMP behaves like the stand-in.
 
 **Not yet observed in GIMP**, to be confirmed:
 
-- what is new in version 1.2: direct reading of a single layer
-  (`get_visible`, `get_opacity`, `get_mode`, `get_mask`), frames without
-  transparency (`Gimp.ImageType.RGB_IMAGE` filled in `cairo-ARGB32` format),
-  the timing log;
+- what is new in version 1.3: reading layers as `R'G'B' u8` and
+  `R'G'B'A u8` (`has_alpha`), writing opaque frames as `R'G'B' u8`, and the
+  time this saves;
 - settings stored in the image (image parasites) and editing an animation
   already made, including when the original image was closed
   (`Gimp.Image.get_by_id`, `Gimp.file_load`);

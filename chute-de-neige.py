@@ -206,10 +206,31 @@ def image_filename(image):
 
 # ------------------------------------------------------------ lecture
 def read_surface(drawable):
-    """Pixels d'un calque dans une surface cairo ARGB32 (prémultipliée)."""
+    """
+    Pixels d'un calque dans une surface cairo ARGB32 (prémultipliée).
+    Cas courant (aucun pixel transparent) : lecture au format propre de GIMP, puis simple
+    réordonnancement des octets en Python — évite une conversion de couleurs dans GIMP.
+    """
     w, h = drawable.get_width(), drawable.get_height()
     rect = Gegl.Rectangle.new(0, 0, w, h)
     buf = drawable.get_buffer()
+    n = w * h
+    try:
+        if not drawable.has_alpha():
+            raw = bytes(buf.get(rect, 1.0, "R'G'B' u8", Gegl.AbyssPolicy.CLAMP))
+            if len(raw) == n * 3:
+                data = bytearray(n * 4)
+                data[0::4], data[1::4], data[2::4] = raw[2::3], raw[1::3], raw[0::3]
+                data[3::4] = b"\xff" * n
+                return cairo.ImageSurface.create_for_data(data, cairo.FORMAT_ARGB32, w, h, w * 4)
+        else:
+            data = bytearray(buf.get(rect, 1.0, "R'G'B'A u8", Gegl.AbyssPolicy.CLAMP))
+            if len(data) == n * 4 and data[3::4].count(255) == n:
+                data[0::4], data[2::4] = data[2::4], data[0::4]   # RGBA -> BGRA
+                return cairo.ImageSurface.create_for_data(data, cairo.FORMAT_ARGB32, w, h, w * 4)
+    except Exception:
+        pass
+    # transparence partielle : GIMP prémultiplie lui-même
     try:
         data = bytearray(buf.get(rect, 1.0, "cairo-ARGB32", Gegl.AbyssPolicy.CLAMP))
     except Exception:
@@ -282,11 +303,18 @@ def read_selection_mask(image):
 
 
 # ------------------------------------------------------------ écriture
-def _fill_buffer(buf, surf):
+def _fill_buffer(buf, surf, alpha=True):
     w, h = surf.get_width(), surf.get_height()
     surf.flush()
     data = bytes(surf.get_data())
     rect = Gegl.Rectangle.new(0, 0, w, h)
+    if not alpha:
+        # image opaque : BGRA -> RGB, le format propre d'un calque RVB 8 bits de GIMP
+        rgb = bytearray(w * h * 3)
+        rgb[0::3], rgb[1::3], rgb[2::3] = data[2::4], data[1::4], data[0::4]
+        buf.set(rect, "R'G'B' u8", bytes(rgb))
+        buf.flush()
+        return
     try:
         buf.set(rect, "cairo-ARGB32", data)
     except Exception:
@@ -305,7 +333,7 @@ def write_layer(image, surf, name, position, alpha=True):
     layer = Gimp.Layer.new(image, name, w, h, kind, 100.0, Gimp.LayerMode.NORMAL)
     image.insert_layer(layer, None, position)
     layer.set_offsets(0, 0)
-    _fill_buffer(layer.get_buffer(), surf)
+    _fill_buffer(layer.get_buffer(), surf, alpha)
     layer.update(0, 0, w, h)
     return layer
 
@@ -849,10 +877,15 @@ class Progression:
         while Gtk.events_pending():
             Gtk.main_iteration_do(False)
 
+    VIGNETTE_PAS = 0.15          # s entre deux mises à jour de la vignette (réduire coûte)
+
     def step(self, i, surf, text):
         """Montre l'image i (0 à n-1) qui vient d'être créée. Lève Annule si demandé."""
-        if surf is not None:
+        maintenant = time.time()
+        if surf is not None and (maintenant - getattr(self, "t_vignette", 0) >= self.VIGNETTE_PAS
+                                 or i + 1 >= self.n):
             self.surf = scaled(surf, self.tw, self.th)
+            self.t_vignette = maintenant
         frac = (i + 1) / float(self.n)
         self.bar.set_fraction(frac)
         ecoule = time.time() - self.t0
@@ -889,11 +922,15 @@ class SansFenetre:
 # --------------------------------------------------------------------------
 # Construction de l'animation
 # --------------------------------------------------------------------------
-def build_frames(target, prep, p, backgrounds, mask, progress, position=0):
+def build_frames(target, prep, p, backgrounds, mask, progress, position=0, chrono=None):
     """
     Ajoute les n images de l'animation dans `target`, au premier niveau, à `position`.
     L'image 1 finit en bas de la pile, comme l'attendent la lecture et l'export GIF de GIMP.
+    chrono : dictionnaire où cumuler le temps de calcul, d'écriture et de la fenêtre.
     """
+    chrono = {} if chrono is None else chrono
+    for k in ("calcul", "écriture", "progression"):
+        chrono.setdefault(k, 0.0)
     sprites = core.Sprites()
     w, h = target.get_width(), target.get_height()
     # fond sans transparence -> images sans transparence (la neige n'en ajoute pas)
@@ -901,9 +938,15 @@ def build_frames(target, prep, p, backgrounds, mask, progress, position=0):
     layers = []
     for i in range(prep["n"]):
         bg = backgrounds[i % len(backgrounds)]
+        t0 = time.time()
         surf = core.draw_frame(prep, p, i, w, h, bg, mask, sprites)
+        t1 = time.time()
         layers.append(write_layer(target, surf, frame_name(i, p["delai"]), position, alpha))
+        t2 = time.time()
         progress.step(i, surf, _("Image %d sur %d") % (i + 1, prep["n"]))
+        chrono["calcul"] += t1 - t0
+        chrono["écriture"] += t2 - t1
+        chrono["progression"] += time.time() - t2
     return layers
 
 
@@ -1102,8 +1145,10 @@ class ChuteDeNeige(Gimp.PlugIn):
             try:
                 target.undo_disable()                   # image neuve : rien à y annuler
                 t_crea = time.time()
-                build_frames(target, prep, p, backgrounds, mask, progress, 0)
+                chrono = {}
+                build_frames(target, prep, p, backgrounds, mask, progress, 0, chrono)
                 durees += [("images", prep["n"]), ("création", time.time() - t_crea)]
+                durees += [("dont " + k, v) for k, v in chrono.items()]
                 target.undo_enable()
             except Annule:
                 progress.close()

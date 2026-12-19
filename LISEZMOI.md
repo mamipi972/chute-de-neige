@@ -42,7 +42,7 @@ l'exemple.*
 
 - **Le plus simple** : dans la rubrique
   [Releases](https://github.com/mamipi972/chute-de-neige/releases),
-  téléchargez `chute-de-neige-1.2.zip` et décompressez-le. Il contient le
+  téléchargez `chute-de-neige-1.3.zip` et décompressez-le. Il contient le
   dossier `chute-de-neige`, déjà au bon nom.
 - **Avec le bouton vert « Code ▸ Download ZIP »** : le dossier s'appelle
   `chute-de-neige-main`. Renommez-le **`chute-de-neige`**, sinon GIMP ne
@@ -265,8 +265,10 @@ python3 chute_de_neige_core.py photo.png dossier_sortie --modele tempete
 - Un GIF ne garde que 256 couleurs et une transparence tout ou rien : les
   bords doux des flocons y perdent un peu. Le WebP animé les garde.
 - **Ce qui prend du temps.** Le calcul de la neige est rapide (de l'ordre de
-  10 ms par image en 1280 × 724). Ce qui est long, c'est le travail de GIMP
-  sur les calques : une neige lente donne beaucoup d'images (162 pour un
+  10 ms par image en 1280 × 724, mesuré hors de GIMP). Avec la version 1.2,
+  la création prenait dans GIMP 90 à 175 ms par image : le reste du temps
+  part dans l'échange des pixels avec GIMP. La version 1.3 lit et écrit les
+  pixels dans le format propre de GIMP pour réduire ce coût. Ensuite : une neige lente donne beaucoup d'images (162 pour un
   arrière-plan qui tombe en 12,9 s), soit environ 450 Mo de calques en
   1280 × 724. La lecture de GIMP et l'export GIF doivent tous les parcourir.
   La ligne d'état prévient au-delà de 100 images. Pour aller plus vite :
@@ -277,8 +279,9 @@ python3 chute_de_neige_core.py photo.png dossier_sortie --modele tempete
   sont lus que si vous choisissez « Animation existante » ; et les images
   créées n'ont pas de canal de transparence quand le fond n'en a pas (un
   quart de mémoire en moins).
-- La durée de chaque étape (démarrage, lecture, fenêtre, création,
-  affichage) est notée dans `chute-de-neige-durees.log`, dans le dossier de
+- La durée de chaque étape (démarrage, lecture, fenêtre, création — dont
+  calcul, écriture des calques et fenêtre de progression —, affichage) est
+  notée dans `chute-de-neige-durees.log`, dans le dossier de
   profil de GIMP (30 dernières utilisations). Joignez-le à un signalement de
   lenteur.
 - En cas d'erreur, le détail est écrit dans `chute-de-neige-erreurs.log`, dans
@@ -346,8 +349,8 @@ Ils ne peuvent pas vérifier que le vrai GIMP se comporte comme la doublure.
 
 ## État de vérification
 
-Constat du **19 décembre 2026**, version **1.2** (les essais dans GIMP ont
-été faits avec les versions 1.1).
+Constat du **19 décembre 2026**, version **1.3** (les essais dans GIMP ont
+été faits avec les versions 1.1 et 1.2).
 
 **Essayé dans un vrai GIMP**, par l'auteur, sous **Windows** avec
 **GIMP 3.2.6** :
@@ -359,9 +362,12 @@ Constat du **19 décembre 2026**, version **1.2** (les essais dans GIMP ont
   français à l'anglais et inversement ;
 - la nouvelle image animée est créée, et la lecture de GIMP s'ouvre dessus,
   lentement quand il y a beaucoup d'images (d'où les changements de la
-  version 1.2).
+  version 1.2) ;
+- version 1.2, deux essais notés dans le journal des durées : démarrage
+  1,1 s, lecture de l'image 0,4 à 0,5 s, fenêtre 1 s, création de 100
+  images en 926 × 657 en 9,4 s, de 51 images en 1095 × 806 en 8,9 s.
 
-**Vérifié hors de GIMP** : 72 tests passent (moteur, greffon par une
+**Vérifié hors de GIMP** : 75 tests passent (moteur, greffon par une
 doublure de l'API de GIMP, fenêtre GTK 3 sous écran virtuel). Chacun des
 comportements essentiels a été cassé exprès pour s'assurer que les tests le
 voient. Ces tests ne peuvent pas prouver que le vrai GIMP se comporte comme
@@ -369,10 +375,9 @@ la doublure.
 
 **Pas encore constaté dans GIMP**, à confirmer :
 
-- les nouveautés de la version 1.2 : lecture directe d'un calque unique
-  (`get_visible`, `get_opacity`, `get_mode`, `get_mask`), calques sans
-  transparence (`Gimp.ImageType.RGB_IMAGE` rempli au format `cairo-ARGB32`),
-  journal des durées ;
+- les nouveautés de la version 1.3 : lecture des calques aux formats
+  `R'G'B' u8` et `R'G'B'A u8` (`has_alpha`), écriture des images opaques au
+  format `R'G'B' u8`, et le gain de temps qui en résulte ;
 - les réglages gardés dans l'image (parasites d'image) et la modification
   d'une animation déjà créée, y compris quand l'image d'origine a été fermée
   (`Gimp.Image.get_by_id`, `Gimp.file_load`) ;

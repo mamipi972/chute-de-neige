@@ -1,5 +1,26 @@
 # Changelog — Journal des modifications
 
+## 1.3 — 2026-12-19
+
+**English**
+
+- Pixels are read and written in GIMP's own 8-bit formats when there is no
+  partial transparency, instead of asking GIMP for a colour conversion on
+  every frame.
+- The progress window refreshes its thumbnail at most about 7 times a second.
+- The timing log splits creation into computing, writing layers and progress
+  window.
+
+**Français**
+
+- Les pixels sont lus et écrits dans les formats 8 bits propres à GIMP quand
+  il n'y a pas de transparence partielle, au lieu de demander à GIMP une
+  conversion de couleurs à chaque image.
+- La fenêtre de progression rafraîchit sa vignette au plus 7 fois par seconde
+  environ.
+- Le journal des durées détaille la création : calcul, écriture des calques,
+  fenêtre de progression.
+
 ## 1.2 — 2026-12-19
 
 **English**
