@@ -1,5 +1,32 @@
 # Changelog — Journal des modifications
 
+## 1.2 — 2026-12-19
+
+**English**
+
+- Faster start: a single-layer photo is read directly, without copying the
+  image; a multi-layer image's frames are only read if "Existing animation"
+  is chosen.
+- Lighter animations: frames have no transparency channel when the
+  background has none (a quarter less memory for playback and export).
+- "Play the animation at the end" is now unchecked by default: with many
+  frames, GIMP's playback is slow to open.
+- The status line warns above 100 frames.
+- Each run's step durations are written to `chute-de-neige-durees.log`.
+
+**Français**
+
+- Démarrage plus rapide : une photo d'un seul calque est lue directement,
+  sans copier l'image ; les calques d'une image à plusieurs calques ne sont
+  lus que si « Animation existante » est choisie.
+- Animations plus légères : les images n'ont pas de canal de transparence
+  quand le fond n'en a pas (un quart de mémoire en moins pour la lecture et
+  l'export).
+- « Lire l'animation à la fin » est désormais décochée par défaut : avec
+  beaucoup d'images, la lecture de GIMP est lente à s'ouvrir.
+- La ligne d'état prévient au-delà de 100 images.
+- La durée de chaque étape est notée dans `chute-de-neige-durees.log`.
+
 ## 1.1 — 2026-12-13
 
 **English**

@@ -33,6 +33,7 @@ import sys
 import time
 import traceback
 
+T_DEBUT = time.time()                   # avant les imports de GIMP : mesure aussi leur durée
 import gi
 gi.require_version("Gimp", "3.0")
 gi.require_version("GimpUi", "3.0")
@@ -50,6 +51,8 @@ PROC = "plug-in-chute-de-neige"         # nom de la procédure : stable, jamais 
 PARASITE = "chute-de-neige-params"      # réglages gardés dans l'image animée
 LAST_FILE = "chute-de-neige-last.json"  # derniers réglages, dans le profil GIMP
 LOG_FILE = "chute-de-neige-erreurs.log" # détail des erreurs, dans le profil GIMP
+TIME_FILE = "chute-de-neige-durees.log" # durée de chaque étape, pour comprendre une lenteur
+TIME_LINES = 30                         # lignes gardées dans ce journal
 NOM = "Chute de neige"
 # début du nom de chaque image produite ; les deux langues sont reconnues en modification
 PREFIXES = ("Chute de neige : image ", "Snowfall: frame ")
@@ -94,6 +97,69 @@ def log_error(where):
             f.write(traceback.format_exc())
     except Exception:
         pass
+
+
+def log_times(etapes):
+    """Ajoute une ligne « étape : durée » au journal des durées (les 30 dernières sont gardées)."""
+    try:
+        chemin = _cfg_path(TIME_FILE)
+        try:
+            with open(chemin, encoding="utf-8") as f:
+                lignes = f.read().splitlines()
+        except OSError:
+            lignes = []
+        lignes.append(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S") + "  " +
+                      "  ".join("%s %.2f s" % (k, v) if isinstance(v, float) else "%s %s" % (k, v)
+                                for k, v in etapes))
+        with open(chemin, "w", encoding="utf-8") as f:
+            f.write("\n".join(lignes[-TIME_LINES:]) + "\n")
+    except Exception:
+        pass
+
+
+class LazyFrames:
+    """Images d'une animation source, lues seulement si on en a besoin (lecture coûteuse)."""
+
+    def __init__(self, loader, count):
+        self.loader, self.count, self.frames = loader, count, None
+
+    def _load(self):
+        if self.frames is None:
+            self.frames = self.loader()
+        return self.frames
+
+    def __len__(self):
+        return self.count if self.frames is None else len(self.frames)
+
+    def __getitem__(self, i):
+        return self._load()[i]
+
+    def __iter__(self):
+        return iter(self._load())
+
+
+def is_opaque(surf):
+    """Vrai si aucun pixel n'est transparent (l'animation peut alors se passer de canal alpha)."""
+    surf.flush()
+    alpha = bytes(surf.get_data())[3::4]
+    return alpha.count(255) == len(alpha)
+
+
+def simple_single_layer(image):
+    """Le calque unique, s'il s'affiche tel quel (visible, opaque à 100 %, normal, sans masque)."""
+    layers = top_layers(image)
+    if len(layers) != 1:
+        return None
+    l = layers[0]
+    try:
+        modes = [getattr(Gimp.LayerMode, m) for m in ("NORMAL", "NORMAL_LEGACY")
+                 if hasattr(Gimp.LayerMode, m)]
+        if (l.get_visible() and l.get_opacity() >= 99.99 and l.get_mask() is None
+                and not l.is_group() and l.get_mode() in modes):
+            return l
+    except Exception:
+        pass
+    return None
 
 
 def get_offsets(layer):
@@ -181,6 +247,11 @@ def read_backgrounds(image, mode):
         if not out:
             raise ValueError(_("l'image n'a aucun calque."))
         return out
+    seul = simple_single_layer(image)
+    if seul is not None:
+        # cas le plus courant (une photo) : on lit le calque directement, sans copier l'image
+        x, y = get_offsets(seul)
+        return [on_canvas(read_surface(seul), x, y, w, h)]
     dup = image.duplicate()
     try:
         try:
@@ -226,11 +297,12 @@ def _fill_buffer(buf, surf):
     buf.flush()
 
 
-def write_layer(image, surf, name, position):
-    """Crée un calque (au premier niveau) à partir d'une surface cairo ARGB32."""
+def write_layer(image, surf, name, position, alpha=True):
+    """Crée un calque (au premier niveau) à partir d'une surface cairo ARGB32.
+    alpha=False : calque sans transparence, un quart plus léger en mémoire."""
     w, h = surf.get_width(), surf.get_height()
-    layer = Gimp.Layer.new(image, name, w, h, Gimp.ImageType.RGBA_IMAGE, 100.0,
-                           Gimp.LayerMode.NORMAL)
+    kind = Gimp.ImageType.RGBA_IMAGE if alpha else Gimp.ImageType.RGB_IMAGE
+    layer = Gimp.Layer.new(image, name, w, h, kind, 100.0, Gimp.LayerMode.NORMAL)
     image.insert_layer(layer, None, position)
     layer.set_offsets(0, 0)
     _fill_buffer(layer.get_buffer(), surf)
@@ -437,7 +509,9 @@ class Dialogue:
                       "(par exemple le ciel)."))
         self._note(g, _("Faites une sélection avant de lancer le greffon pour limiter la neige."))
         self._check(g, _("Lire l'animation à la fin"), "lecture",
-                    _("Ouvre Filtres ▸ Animation ▸ Lecture sur l'image créée."))
+                    _("Ouvre Filtres ▸ Animation ▸ Lecture sur l'image créée. Avec beaucoup "
+                      "d'images, elle met du temps à s'ouvrir : l'aperçu de cette fenêtre "
+                      "montre déjà l'animation."))
 
         self._show_plan_times()
         self._update_sensitivity()
@@ -531,9 +605,28 @@ class Dialogue:
         if self.loading:
             return
         self.p[key] = value
+        if key == "source" and value == "anim":
+            self._load_frames()
         self._show_plan_times()
         self._update_sensitivity()
         self._changed()
+
+    def _load_frames(self):
+        """Lit les calques de l'animation source au moment où on les demande, en le disant."""
+        frames = self.images_anim
+        if not isinstance(frames, LazyFrames) or frames.frames is not None:
+            return
+        self.status.set_text(_("Lecture des %d calques de l'animation…") % len(frames))
+        win = self.dlg.get_window()
+        if win is not None:
+            win.set_cursor(Gdk.Cursor.new_from_name(win.get_display(), "wait"))
+        while Gtk.events_pending():
+            Gtk.main_iteration_do(False)
+        try:
+            frames._load()
+        finally:
+            if win is not None:
+                win.set_cursor(None)
 
     def _show_plan_times(self):
         """Plans liés : les trois temps de chute calculés sont affichés (grisés) et retenus,
@@ -803,11 +896,13 @@ def build_frames(target, prep, p, backgrounds, mask, progress, position=0):
     """
     sprites = core.Sprites()
     w, h = target.get_width(), target.get_height()
+    # fond sans transparence -> images sans transparence (la neige n'en ajoute pas)
+    alpha = not all(is_opaque(b) for b in backgrounds)
     layers = []
     for i in range(prep["n"]):
         bg = backgrounds[i % len(backgrounds)]
         surf = core.draw_frame(prep, p, i, w, h, bg, mask, sprites)
-        layers.append(write_layer(target, surf, frame_name(i, p["delai"]), position))
+        layers.append(write_layer(target, surf, frame_name(i, p["delai"]), position, alpha))
         progress.step(i, surf, _("Image %d sur %d") % (i + 1, prep["n"]))
     return layers
 
@@ -919,13 +1014,20 @@ class ChuteDeNeige(Gimp.PlugIn):
             if len(names) < 2:
                 p["source"] = "fixe"
             w, h = source.get_width(), source.get_height()
+            t_lecture = time.time()
             fond_fixe = read_backgrounds(source, "fixe")[0]
-            if len(names) > 1 and (interactive or p["source"] == "anim"):
+            if len(names) > 1 and (p["source"] == "anim" or (interactive and loaded)):
                 images_anim = read_backgrounds(source, "anim")
+            elif len(names) > 1 and interactive:
+                # lu seulement si l'utilisateur choisit « Animation existante »
+                src = source
+                images_anim = LazyFrames(lambda: read_backgrounds(src, "anim"), len(names))
             else:
                 images_anim = [fond_fixe]
             mask = read_selection_mask(source)
             src_name = image_filename(source) or (_("image n° %s") % source.get_id())
+            durees = [("démarrage", t_lecture - T_DEBUT), ("lecture", time.time() - t_lecture),
+                      ("taille", "%dx%d" % (w, h)), ("calques", len(names))]
         except Exception as e:
             log_error("lecture de l'image")
             return fail(_("lecture de l'image impossible (%s: %s).") % (type(e).__name__, e))
@@ -940,8 +1042,10 @@ class ChuteDeNeige(Gimp.PlugIn):
         prep = None
         try:
             if interactive:
+                t_fen = time.time()
                 dlg = Dialogue((w, h), p, fond_fixe, images_anim, mask,
                                src_name if stored is not None else None)
+                durees.append(("fenêtre", time.time() - t_fen))
                 if not dlg.run():
                     return procedure.new_return_values(Gimp.PDBStatusType.CANCEL, GLib.Error())
                 p = core.normalize(public(dlg.p))
@@ -997,7 +1101,9 @@ class ChuteDeNeige(Gimp.PlugIn):
             target = Gimp.Image.new(w, h, Gimp.ImageBaseType.RGB)
             try:
                 target.undo_disable()                   # image neuve : rien à y annuler
+                t_crea = time.time()
                 build_frames(target, prep, p, backgrounds, mask, progress, 0)
+                durees += [("images", prep["n"]), ("création", time.time() - t_crea)]
                 target.undo_enable()
             except Annule:
                 progress.close()
@@ -1036,8 +1142,12 @@ class ChuteDeNeige(Gimp.PlugIn):
         if edit:
             image.undo_group_end()
         else:
+            t_aff = time.time()
             step(_("affichage de l'animation"), lambda: Gimp.Display.new(target))
+            Gimp.displays_flush()
+            durees.append(("affichage", time.time() - t_aff))
         Gimp.displays_flush()
+        log_times(durees)
         if p["lecture"] and interactive:
             step(_("lecture de l'animation"), lambda: run_playback(target))
         if warnings:

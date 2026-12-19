@@ -42,13 +42,12 @@ l'exemple.*
 
 - **Le plus simple** : dans la rubrique
   [Releases](https://github.com/mamipi972/chute-de-neige/releases),
-  téléchargez `chute-de-neige-1.1.zip` et décompressez-le. Il contient le
+  téléchargez `chute-de-neige-1.2.zip` et décompressez-le. Il contient le
   dossier `chute-de-neige`, déjà au bon nom.
 - **Avec le bouton vert « Code ▸ Download ZIP »** : le dossier s'appelle
   `chute-de-neige-main`. Renommez-le **`chute-de-neige`**, sinon GIMP ne
   verra pas le greffon.
-- **Avec Git**, depuis votre dossier personnel de greffons (voir
-  [Installation](#installation)) :
+- **Avec Git**, directement dans le dossier des greffons :
 
   ```bash
   git clone https://github.com/mamipi972/chute-de-neige.git
@@ -57,69 +56,30 @@ l'exemple.*
 ## Installation
 
 1. Copiez le dossier **`chute-de-neige`** (avec `chute-de-neige.py` et
-   `chute_de_neige_core.py` dedans) dans votre **dossier personnel de
-   greffons**. Pour GIMP 3.2 :
-   - **Windows** : `%APPDATA%\GIMP\3.2\plug-ins\`, c'est-à-dire
-     `C:\Users\<votre nom>\AppData\Roaming\GIMP\3.2\plug-ins\` — rien d'autre
-     à faire. Le dossier `AppData` est caché : tapez `%APPDATA%\GIMP` dans la
-     barre d'adresse de l'Explorateur pour y aller directement ;
-   - **macOS** : `~/Library/Application Support/GIMP/3.2/plug-ins/`, puis
+   `chute_de_neige_core.py` dedans) dans le dossier des greffons de GIMP 3 :
+   - **Windows** : `%APPDATA%\GIMP\3.0\plug-ins\` — rien d'autre à faire ;
+   - **macOS** : `~/Library/Application Support/GIMP/3.0/plug-ins/`, puis
      dans un terminal :
 
      ```bash
-     chmod +x ~/Library/Application\ Support/GIMP/3.2/plug-ins/chute-de-neige/chute-de-neige.py
+     chmod +x ~/Library/Application\ Support/GIMP/3.0/plug-ins/chute-de-neige/chute-de-neige.py
      ```
 
-   - **Linux** : `~/.config/GIMP/3.2/plug-ins/`, puis :
+   - **Linux** : `~/.config/GIMP/3.0/plug-ins/`, puis :
 
      ```bash
-     chmod +x ~/.config/GIMP/3.2/plug-ins/chute-de-neige/chute-de-neige.py
+     chmod +x ~/.config/GIMP/3.0/plug-ins/chute-de-neige/chute-de-neige.py
      ```
 
-     Avec GIMP en Flatpak : `~/.var/app/org.gimp.GIMP/config/GIMP/3.2/plug-ins/`.
-2. Le numéro suit votre version de GIMP : `3.2` pour GIMP 3.2, `3.0` pour
-   GIMP 3.0. Pour le vérifier, ouvrez **Édition ▸ Préférences ▸ Dossiers ▸
-   Greffons**. GIMP y liste deux dossiers :
-   - le **premier** est votre dossier personnel (sous Windows, dans
-     `AppData\Roaming`) : **c'est celui qu'il faut prendre** ;
-   - le second appartient à l'installation de GIMP (`…\Programs\GIMP 3\…` ou
-     `C:\Program Files\GIMP 3\…`). Évitez-le : une mise à jour ou une
-     réinstallation de GIMP peut le remplacer, et sous `C:\Program Files` il
-     faut des droits d'administrateur pour y écrire.
-3. Le dossier doit garder le nom **`chute-de-neige`**, celui du script, et
-   contenir directement les deux fichiers :
-   `…\plug-ins\chute-de-neige\chute-de-neige.py`. Avec un autre nom
-   (`chute-de-neige-main`) ou un dossier en trop créé par la décompression
-   (`chute-de-neige\chute-de-neige\`), GIMP ne montre pas le greffon.
+     Avec GIMP en Flatpak : `~/.var/app/org.gimp.GIMP/config/GIMP/3.0/plug-ins/`.
+2. Le numéro peut être `3.2` selon votre version. Le chemin exact se lit dans
+   **Édition ▸ Préférences ▸ Dossiers ▸ Greffons**.
+3. Le dossier doit garder le nom **`chute-de-neige`**, celui du script :
+   sinon GIMP ne montre pas le greffon.
 4. Redémarrez GIMP. Le greffon est dans **Filtres ▸ Animation ▸ Chute de neige…**
 
-### Si le menu n'apparaît pas
-
-1. Vérifiez d'abord l'emplacement (étapes 1 à 3 ci-dessus) : c'est la cause
-   la plus fréquente.
-2. Fermez GIMP, puis relancez-le depuis un terminal pour lire ses messages :
-   - **Windows** : ouvrez **PowerShell** (pas la fenêtre **Exécuter**),
-     collez cette commande, puis appuyez sur Entrée :
-
-     ```powershell
-     & "$(Get-ItemProperty Registry::'HKEY_*\Software\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-3*' | Select-Object -ExpandProperty InstallLocation)bin\gimp" --verbose --console-messages
-     ```
-
-     Avec GIMP installé depuis le Microsoft Store :
-     `gimp-3 --verbose --console-messages`.
-   - **macOS** :
-
-     ```bash
-     /Applications/GIMP.app/Contents/MacOS/gimp --verbose --console-messages
-     ```
-
-   - **Linux** : `gimp --verbose --console-messages` ; avec Flatpak :
-     `flatpak run org.gimp.GIMP --verbose --console-messages`.
-
-   Si aucune ligne ne mentionne `chute-de-neige`, GIMP ne voit pas le
-   dossier : revenez à l'étape 1. Si une ligne le mentionne, l'erreur Python
-   devrait suivre, avec son numéro de ligne. Sous Windows, elle peut manquer :
-   GIMP y lance les greffons Python sans console.
+Si le menu n'apparaît pas, lancez GIMP depuis un terminal : le message
+d'erreur du greffon s'y affiche.
 
 ## Utilisation
 
@@ -132,8 +92,10 @@ l'exemple.*
    l'arrête.
 5. Cliquez sur **Créer l'animation**. Une fenêtre montre chaque image au
    moment où elle est créée, avec le temps restant et un bouton **Annuler**.
-6. La nouvelle image s'ouvre, et la lecture de l'animation démarre si la case
-   **Lire l'animation à la fin** est cochée.
+6. La nouvelle image s'ouvre. Pour la revoir en mouvement, utilisez
+   **Filtres ▸ Animation ▸ Lecture…**, ou cochez au préalable
+   **Lire l'animation à la fin** (décochée par défaut : avec beaucoup
+   d'images, la lecture de GIMP met du temps à s'ouvrir).
 7. **Fichier ▸ Exporter sous…**, nom en `.gif` (ou `.webp`), puis cochez
    **En tant qu'animation** et **Boucle infinie**. Les durées et le mode
    « remplacer » sont déjà écrits dans le nom de chaque calque : laissez
@@ -182,7 +144,7 @@ partir de sa taille.
 | **Durée d'une image (ms)** | 80 ms donne environ 12 images par seconde. Plus court : chute plus fluide, mais plus d'images. |
 | **Fond** | *Image fixe* : la neige tombe sur l'image telle qu'elle s'affiche (calques visibles fusionnés). *Animation existante* : chaque calque est une image de l'animation, et la neige est ajoutée à chacune. Grisé quand l'image n'a qu'un calque. |
 | **Neige seulement dans la sélection** | Grisé s'il n'y a pas de sélection. |
-| **Lire l'animation à la fin** | Ouvre **Filtres ▸ Animation ▸ Lecture** sur l'image créée. |
+| **Lire l'animation à la fin** | Ouvre **Filtres ▸ Animation ▸ Lecture** sur l'image créée. Décochée par défaut : avec beaucoup d'images, la lecture met du temps à s'ouvrir, et l'aperçu de la fenêtre montre déjà l'animation. |
 
 **Le nombre d'images est calculé.** Pour que la boucle s'enchaîne sans saut,
 elle doit durer au moins le temps de chute du plan le plus lent. Avec les
@@ -256,9 +218,9 @@ relancez le greffon dessus, les réglages de l'animation y sont repris.
 
 Le bouton **Réinitialiser** revient aux réglages d'origine. Pour effacer aussi
 les derniers réglages mémorisés, supprimez le fichier
-`chute-de-neige-last.json` du dossier de profil de GIMP, celui qui contient
-`plug-ins` (`%APPDATA%\GIMP\3.2\`, `~/Library/Application Support/GIMP/3.2/`
-ou `~/.config/GIMP/3.2/` ; `3.0` avec GIMP 3.0).
+`chute-de-neige-last.json` du dossier de profil de GIMP
+(`%APPDATA%\GIMP\3.0\`, `~/Library/Application Support/GIMP/3.0/` ou
+`~/.config/GIMP/3.0/`).
 
 ## Utilisation en script
 
@@ -302,6 +264,23 @@ python3 chute_de_neige_core.py photo.png dossier_sortie --modele tempete
 - La quantité est plafonnée à 6 000 flocons ; la ligne d'état le dit.
 - Un GIF ne garde que 256 couleurs et une transparence tout ou rien : les
   bords doux des flocons y perdent un peu. Le WebP animé les garde.
+- **Ce qui prend du temps.** Le calcul de la neige est rapide (de l'ordre de
+  10 ms par image en 1280 × 724). Ce qui est long, c'est le travail de GIMP
+  sur les calques : une neige lente donne beaucoup d'images (162 pour un
+  arrière-plan qui tombe en 12,9 s), soit environ 450 Mo de calques en
+  1280 × 724. La lecture de GIMP et l'export GIF doivent tous les parcourir.
+  La ligne d'état prévient au-delà de 100 images. Pour aller plus vite :
+  un arrière-plan moins lent, une image plus petite, ou une durée d'image
+  plus longue.
+- Le greffon allège déjà ce travail : une photo d'un seul calque est lue
+  directement, sans copier l'image ; les calques d'une animation source ne
+  sont lus que si vous choisissez « Animation existante » ; et les images
+  créées n'ont pas de canal de transparence quand le fond n'en a pas (un
+  quart de mémoire en moins).
+- La durée de chaque étape (démarrage, lecture, fenêtre, création,
+  affichage) est notée dans `chute-de-neige-durees.log`, dans le dossier de
+  profil de GIMP (30 dernières utilisations). Joignez-le à un signalement de
+  lenteur.
 - En cas d'erreur, le détail est écrit dans `chute-de-neige-erreurs.log`, dans
   le dossier de profil de GIMP. Joignez ce fichier à tout signalement.
 
@@ -367,7 +346,8 @@ Ils ne peuvent pas vérifier que le vrai GIMP se comporte comme la doublure.
 
 ## État de vérification
 
-Constat du **13 décembre 2026**, version **1.1**.
+Constat du **19 décembre 2026**, version **1.2** (les essais dans GIMP ont
+été faits avec les versions 1.1).
 
 **Essayé dans un vrai GIMP**, par l'auteur, sous **Windows** avec
 **GIMP 3.2.6** :
@@ -376,9 +356,12 @@ Constat du **13 décembre 2026**, version **1.1**.
 - la fenêtre s'ouvre, et l'aperçu animé montre l'image et la neige (la
   lecture des pixels de l'image fonctionne donc) ;
 - en changeant la langue de GIMP, le nom du menu et la fenêtre passent du
-  français à l'anglais et inversement.
+  français à l'anglais et inversement ;
+- la nouvelle image animée est créée, et la lecture de GIMP s'ouvre dessus,
+  lentement quand il y a beaucoup d'images (d'où les changements de la
+  version 1.2).
 
-**Vérifié hors de GIMP** : 65 tests passent (moteur, greffon par une
+**Vérifié hors de GIMP** : 72 tests passent (moteur, greffon par une
 doublure de l'API de GIMP, fenêtre GTK 3 sous écran virtuel). Chacun des
 comportements essentiels a été cassé exprès pour s'assurer que les tests le
 voient. Ces tests ne peuvent pas prouver que le vrai GIMP se comporte comme
@@ -386,8 +369,10 @@ la doublure.
 
 **Pas encore constaté dans GIMP**, à confirmer :
 
-- la création de la nouvelle image animée (`Gimp.Image.new`,
-  `Gimp.Display.new`) et la fenêtre de progression ;
+- les nouveautés de la version 1.2 : lecture directe d'un calque unique
+  (`get_visible`, `get_opacity`, `get_mode`, `get_mask`), calques sans
+  transparence (`Gimp.ImageType.RGB_IMAGE` rempli au format `cairo-ARGB32`),
+  journal des durées ;
 - les réglages gardés dans l'image (parasites d'image) et la modification
   d'une animation déjà créée, y compris quand l'image d'origine a été fermée
   (`Gimp.Image.get_by_id`, `Gimp.file_load`) ;

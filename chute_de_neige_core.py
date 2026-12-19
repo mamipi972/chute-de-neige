@@ -54,7 +54,7 @@ import sys
 
 import cairo
 
-VERSION = "1.1"
+VERSION = "1.2"
 
 
 # --------------------------------------------------------------------------
@@ -116,7 +116,7 @@ DEFAULTS = {
     "graine": 43915,                   # change la répartition des flocons
     "source": "fixe",                  # fixe : image aplatie ; anim : un calque = une image
     "zone": True,                      # limiter la neige à la sélection, s'il y en a une
-    "lecture": True,                   # ouvrir la lecture de l'animation à la fin
+    "lecture": False,                  # ouvrir la lecture de GIMP à la fin (lente si beaucoup d'images)
 }
 
 # Réglages qui changent les trajectoires ; les autres ne touchent que le dessin.
@@ -151,6 +151,7 @@ RALENTI_LOINTAIN = TAILLE_LOINTAINE    # … et 75 % plus lent : la vitesse suit
 FLOU_AVANT = 0.6                       # profondeur 100 % : premier plan rapproché du flou maximal
 OPACITE_LOINTAINE = 0.6                # profondeur 100 % : lointains 60 % plus transparents
 PART_CRISTAUX_MELANGE = 0.35           # part de cristaux dans le mélange
+IMAGES_LOURD = 100                     # au-delà : création, lecture et export nettement plus longs
 PAS_SACCADE = 0.12                     # au-delà de 12 % de la hauteur par image, la chute saccade
 
 PRESETS = [
@@ -307,8 +308,15 @@ EN = {
     "Faites une sélection avant de lancer le greffon pour limiter la neige.":
         "Make a selection before running the plug-in to limit where snow falls.",
     "Lire l'animation à la fin": "Play the animation at the end",
-    "Ouvre Filtres ▸ Animation ▸ Lecture sur l'image créée.":
-        "Opens Filters ▸ Animation ▸ Playback on the new image.",
+    "Ouvre Filtres ▸ Animation ▸ Lecture sur l'image créée. Avec beaucoup d'images, "
+    "elle met du temps à s'ouvrir : l'aperçu de cette fenêtre montre déjà l'animation.":
+        "Opens Filters ▸ Animation ▸ Playback on the new image. With many frames it takes a "
+        "while to open: this window's preview already shows the animation.",
+    "%d images : la lecture et l'export GIF dans GIMP seront lents. Un arrière-plan moins "
+    "lent réduit ce nombre.":
+        "%d frames: playback and GIF export in GIMP will be slow. A less slow background "
+        "reduces this number.",
+    "Lecture des %d calques de l'animation…": "Reading the animation's %d layers…",
     # ligne d'état
     "%d flocons — chute en %s s devant, %s s au milieu, %s s au fond — boucle de %s s "
     "(%d images)":
@@ -550,6 +558,9 @@ def prepare(p, w, h, n=None):
     if any(reel[c] < temps[c] - 0.05 for c in reel):
         messages.append(_("Animation limitée à %d images : la neige tombe plus vite que "
                           "demandé. Allongez la durée d'une image.") % n)
+    if n > IMAGES_LOURD:
+        messages.append(_("%d images : la lecture et l'export GIF dans GIMP seront lents. "
+                          "Un arrière-plan moins lent réduit ce nombre.") % n)
     if temps["avant"] > temps["fond"]:
         messages.append(_("Le premier plan tombe moins vite que l'arrière-plan : "
                           "l'effet de profondeur est inversé."))

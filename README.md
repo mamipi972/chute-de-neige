@@ -40,13 +40,12 @@ Labels below are given in English, with the French name in brackets.
 ## Download
 
 - **Easiest**: in [Releases](https://github.com/mamipi972/chute-de-neige/releases),
-  download `chute-de-neige-1.1.zip` and unzip it. It contains the
+  download `chute-de-neige-1.2.zip` and unzip it. It contains the
   `chute-de-neige` folder, already correctly named.
 - **With the green "Code ▸ Download ZIP" button**: the folder is called
   `chute-de-neige-main`. Rename it **`chute-de-neige`**, or GIMP will not
   see the plug-in.
-- **With Git**, from your personal plug-ins folder (see
-  [Installation](#installation)):
+- **With Git**, straight into the plug-ins folder:
 
   ```bash
   git clone https://github.com/mamipi972/chute-de-neige.git
@@ -55,70 +54,30 @@ Labels below are given in English, with the French name in brackets.
 ## Installation
 
 1. Copy the **`chute-de-neige`** folder (containing `chute-de-neige.py` and
-   `chute_de_neige_core.py`) into your **personal plug-ins folder**. For
-   GIMP 3.2:
-   - **Windows**: `%APPDATA%\GIMP\3.2\plug-ins\`, that is
-     `C:\Users\<your name>\AppData\Roaming\GIMP\3.2\plug-ins\` — nothing else
-     to do. The `AppData` folder is hidden: type `%APPDATA%\GIMP` in File
-     Explorer's address bar to go straight there;
-   - **macOS**: `~/Library/Application Support/GIMP/3.2/plug-ins/`, then in a
+   `chute_de_neige_core.py`) into GIMP 3's plug-ins folder:
+   - **Windows**: `%APPDATA%\GIMP\3.0\plug-ins\` — nothing else to do;
+   - **macOS**: `~/Library/Application Support/GIMP/3.0/plug-ins/`, then in a
      terminal:
 
      ```bash
-     chmod +x ~/Library/Application\ Support/GIMP/3.2/plug-ins/chute-de-neige/chute-de-neige.py
+     chmod +x ~/Library/Application\ Support/GIMP/3.0/plug-ins/chute-de-neige/chute-de-neige.py
      ```
 
-   - **Linux**: `~/.config/GIMP/3.2/plug-ins/`, then:
+   - **Linux**: `~/.config/GIMP/3.0/plug-ins/`, then:
 
      ```bash
-     chmod +x ~/.config/GIMP/3.2/plug-ins/chute-de-neige/chute-de-neige.py
+     chmod +x ~/.config/GIMP/3.0/plug-ins/chute-de-neige/chute-de-neige.py
      ```
 
-     With the Flatpak: `~/.var/app/org.gimp.GIMP/config/GIMP/3.2/plug-ins/`.
-2. The number follows your GIMP version: `3.2` for GIMP 3.2, `3.0` for
-   GIMP 3.0. To check, open **Edit ▸ Preferences ▸ Folders ▸ Plug-ins**
-   (*Édition ▸ Préférences ▸ Dossiers ▸ Greffons*). GIMP lists two folders
-   there:
-   - the **first** one is your personal folder (on Windows, inside
-     `AppData\Roaming`): **this is the one to use**;
-   - the second one belongs to GIMP's installation (`…\Programs\GIMP 3\…` or
-     `C:\Program Files\GIMP 3\…`). Avoid it: updating or reinstalling GIMP
-     may replace it, and under `C:\Program Files` you need administrator
-     rights to write there.
+     With the Flatpak: `~/.var/app/org.gimp.GIMP/config/GIMP/3.0/plug-ins/`.
+2. The number may be `3.2` depending on your version. The exact path is shown
+   in **Edit ▸ Preferences ▸ Folders ▸ Plug-ins**.
 3. The folder must keep the name **`chute-de-neige`**, the same as the
-   script, and hold both files directly:
-   `…\plug-ins\chute-de-neige\chute-de-neige.py`. With another name
-   (`chute-de-neige-main`) or an extra folder level left by unzipping
-   (`chute-de-neige\chute-de-neige\`), GIMP will not show the plug-in.
+   script, or GIMP will not show the plug-in.
 4. Restart GIMP. The plug-in is in **Filters ▸ Animation ▸ Snowfall…** (*Chute de neige…* in French)
 
-### If the menu entry does not appear
-
-1. Check the location first (steps 1 to 3 above): it is the most common
-   cause.
-2. Close GIMP, then start it from a terminal to read its messages:
-   - **Windows**: open **PowerShell** (not the **Run** dialog), paste this
-     command, then press Enter:
-
-     ```powershell
-     & "$(Get-ItemProperty Registry::'HKEY_*\Software\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-3*' | Select-Object -ExpandProperty InstallLocation)bin\gimp" --verbose --console-messages
-     ```
-
-     With GIMP installed from the Microsoft Store:
-     `gimp-3 --verbose --console-messages`.
-   - **macOS**:
-
-     ```bash
-     /Applications/GIMP.app/Contents/MacOS/gimp --verbose --console-messages
-     ```
-
-   - **Linux**: `gimp --verbose --console-messages`; with the Flatpak:
-     `flatpak run org.gimp.GIMP --verbose --console-messages`.
-
-   If no line mentions `chute-de-neige`, GIMP does not see the folder: go
-   back to step 1. If a line mentions it, the Python error should follow,
-   with its line number. On Windows it may be missing: GIMP runs Python
-   plug-ins there without a console.
+If the menu entry does not appear, start GIMP from a terminal: the plug-in's
+error message is printed there.
 
 ## Usage
 
@@ -132,8 +91,10 @@ Labels below are given in English, with the French name in brackets.
 5. Click **Create animation** (*Créer l'animation*). A window shows each
    frame as it is built, with the remaining time and a **Cancel** (*Annuler*)
    button.
-6. The new image opens, and playback starts if **Play the animation at the end**
-   is checked.
+6. The new image opens. To watch it move, use **Filters ▸ Animation ▸
+   Playback…**, or check **Play the animation at the end** beforehand
+   (unchecked by default: with many frames, GIMP's playback takes a while to
+   open).
 7. **File ▸ Export As…**, name ending in `.gif` (or `.webp`), then check
    **As animation** and **Loop forever**. Frame durations and the "replace"
    mode are already written in each layer name: keep the option that uses them.
@@ -179,7 +140,7 @@ default the plug-in works out each plane's speed from its size.
 | **Frame duration (ms)** (*Durée d'une image*) | 80 ms is about 12 frames per second. Shorter: smoother fall, but more frames. |
 | **Background** (*Fond*) | *Still image*: snow falls on the image as displayed (visible layers merged). *Existing animation*: each layer is one frame and snow is added to each. Greyed out when the image has a single layer. |
 | **Snow only inside the selection** (*Neige seulement dans la sélection*) | Greyed out when there is no selection. |
-| **Play the animation at the end** (*Lire l'animation à la fin*) | Opens **Filters ▸ Animation ▸ Playback** on the new image. |
+| **Play the animation at the end** (*Lire l'animation à la fin*) | Opens **Filters ▸ Animation ▸ Playback** on the new image. Unchecked by default: with many frames, playback takes a while to open, and the window's preview already shows the animation. |
 
 **The number of frames is computed.** For the loop to repeat without a jump,
 it must last at least the fall time of the slowest plane. With the default
@@ -249,9 +210,8 @@ on it; the animation's settings are picked up there.
 
 The **Reset** button restores the original settings. To also clear
 the remembered settings, delete `chute-de-neige-last.json` from GIMP's
-profile folder, the one that holds `plug-ins` (`%APPDATA%\GIMP\3.2\`,
-`~/Library/Application Support/GIMP/3.2/` or `~/.config/GIMP/3.2/`; `3.0`
-with GIMP 3.0).
+profile folder (`%APPDATA%\GIMP\3.0\`, `~/Library/Application Support/GIMP/3.0/`
+or `~/.config/GIMP/3.0/`).
 
 ## Scripting
 
@@ -292,6 +252,19 @@ python3 chute_de_neige_core.py photo.png output_folder --modele tempete
 - The amount is capped at 6,000 flakes; the status line says so.
 - A GIF keeps only 256 colours and on/off transparency: soft flake edges
   suffer a little. Animated WebP keeps them.
+- **What takes time.** Computing the snow is fast (around 10 ms per frame at
+  1280 × 724). What is slow is GIMP's work on the layers: slow snow means many
+  frames (162 for a background falling in 12.9 s), about 450 MB of layers at
+  1280 × 724, and GIMP's playback and GIF export must go through all of them.
+  The status line warns above 100 frames. To speed things up: a less slow
+  background, a smaller image, or a longer frame duration.
+- The plug-in already lightens this work: a single-layer photo is read
+  directly, without copying the image; a source animation's layers are only
+  read if you choose "Existing animation"; and the frames have no
+  transparency channel when the background has none (a quarter less memory).
+- The duration of each step (start-up, reading, window, creation, display) is
+  written to `chute-de-neige-durees.log` in GIMP's profile folder (last 30
+  runs). Attach it to any report about slowness.
 - On error, details are written to `chute-de-neige-erreurs.log` in GIMP's
   profile folder. Please attach this file to any bug report.
 
@@ -355,7 +328,8 @@ They cannot check that the real GIMP behaves like the stand-in.
 
 ## Verification status
 
-Status as of **13 December 2026**, version **1.1**.
+Status as of **19 December 2026**, version **1.2** (the tests in GIMP were
+done with the 1.1 versions).
 
 **Tried in a real GIMP**, by the author, on **Windows** with **GIMP 3.2.6**:
 
@@ -363,17 +337,21 @@ Status as of **13 December 2026**, version **1.1**.
 - the window opens, and the animated preview shows the image and the snow
   (so reading the image's pixels works);
 - when GIMP's language is changed, the menu entry and the window switch
-  between French and English.
+  between French and English;
+- the new animated image is created, and GIMP's playback opens on it, slowly
+  when there are many frames (hence the changes in version 1.2).
 
-**Verified outside GIMP**: 65 tests pass (engine, plug-in through a stand-in
+**Verified outside GIMP**: 72 tests pass (engine, plug-in through a stand-in
 for the GIMP API, GTK 3 window on a virtual display). Each key behaviour was
 deliberately broken to make sure the tests catch it. These tests cannot prove
 that the real GIMP behaves like the stand-in.
 
 **Not yet observed in GIMP**, to be confirmed:
 
-- creating the new animated image (`Gimp.Image.new`, `Gimp.Display.new`) and
-  the progress window;
+- what is new in version 1.2: direct reading of a single layer
+  (`get_visible`, `get_opacity`, `get_mode`, `get_mask`), frames without
+  transparency (`Gimp.ImageType.RGB_IMAGE` filled in `cairo-ARGB32` format),
+  the timing log;
 - settings stored in the image (image parasites) and editing an animation
   already made, including when the original image was closed
   (`Gimp.Image.get_by_id`, `Gimp.file_load`);
