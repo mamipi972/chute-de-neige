@@ -296,6 +296,14 @@ class Profondeur(unittest.TestCase):
         tailles = {round(f["r"], 6) for f in core.prepare(p, 300, 200)["flocons"]}
         self.assertEqual(len(tailles), 1)
 
+    def test_animation_lourde_signalee(self):
+        p = core.normalize({"plans_libres": True, "chute_avant": 2.0, "chute_milieu": 5.0,
+                            "chute_fond": 13.0})
+        prep = core.prepare(p, 300, 200)
+        self.assertGreater(prep["n"], core.IMAGES_LOURD)
+        self.assertIn("seront lents", prep["info"]["message"])
+        self.assertNotIn("seront lents", core.prepare(core.normalize({}), 300, 200)["info"]["message"])
+
     def test_effet_inverse_signale(self):
         p = core.normalize({"plans_libres": True, "chute_avant": 5.0, "chute_fond": 2.0})
         self.assertIn("inversé", core.prepare(p, 300, 200)["info"]["message"])
@@ -489,12 +497,12 @@ class Greffon(unittest.TestCase):
         self.assertEqual(faux_gimp.MESSAGES, [])
         # chaque image : le fond rouge, et de la neige
         for l in anim.layers:
-            px = bytes(l.buffer.data)
-            self.assertEqual(l.buffer.fmt, "cairo-ARGB32")
+            px = l.buffer.bgra()
+            self.assertEqual(l.buffer.fmt, "R'G'B' u8", "fond opaque : format natif sans alpha")
             couleurs = {px[k:k + 4] for k in range(0, len(px), 4)}
             self.assertIn(bytes((20, 20, 200, 255)), couleurs)      # BGRA du rouge
             self.assertGreater(len(couleurs), 1)
-        self.assertNotEqual(anim.layers[0].buffer.data, anim.layers[1].buffer.data)
+        self.assertNotEqual(anim.layers[0].buffer.bgra(), anim.layers[1].buffer.bgra())
         # réglages gardés dans l'image animée, en ASCII, avec la trace de l'origine
         par = anim.get_parasite(greffon.PARASITE)
         brut = bytes(par.get_data())
@@ -516,7 +524,7 @@ class Greffon(unittest.TestCase):
         n0 = len(faux_gimp.IMAGES)
         st, err = lancer(image, settings=json.dumps(images(4, densite=1.0)))
         self.assertEqual(st, Gimp.PDBStatusType.SUCCESS, err)
-        px = bytes(nouvelles_images(n0)[0].layers[0].buffer.data)
+        px = nouvelles_images(n0)[0].layers[0].buffer.bgra()
         self.assertNotIn(bytes((0, 255, 0, 255)), {px[k:k + 4] for k in range(0, len(px), 4)})
 
     def test_animation_existante(self):
@@ -535,7 +543,7 @@ class Greffon(unittest.TestCase):
         self.assertIn("(120ms)", anim.layers[0].name, "durée reprise de l'animation")
         for k, l in enumerate(reversed(anim.layers)):
             r, g, b, _a = couleurs[k % 3]
-            px = bytes(l.buffer.data)
+            px = l.buffer.bgra()
             self.assertIn(bytes((b, g, r, 255)), {px[j:j + 4] for j in range(0, len(px), 4)}, k)
 
     def test_selection_respectee(self):
@@ -549,7 +557,7 @@ class Greffon(unittest.TestCase):
         rouge = bytes((20, 20, 200, 255))
         neige_a_gauche = False
         for l in anim.layers:
-            px = bytes(l.buffer.data)
+            px = l.buffer.bgra()
             for y in range(h):
                 for x in range(w // 2 + 1, w):
                     k = (y * w + x) * 4
@@ -566,7 +574,7 @@ class Greffon(unittest.TestCase):
         image.select(bytes([255 if x < w // 2 else 0 for _y in range(h) for x in range(w)]))
         n0 = len(faux_gimp.IMAGES)
         lancer(image, settings=json.dumps(images(4, densite=200.0, taille=5.0, zone=False)))
-        px = bytes(nouvelles_images(n0)[0].layers[0].buffer.data)
+        px = nouvelles_images(n0)[0].layers[0].buffer.bgra()
         droite = {px[(y * w + x) * 4:(y * w + x) * 4 + 4] for y in range(h) for x in range(w // 2 + 1, w)}
         self.assertGreater(len(droite), 1)
 
@@ -615,7 +623,7 @@ class Greffon(unittest.TestCase):
             greffon.os.path.isfile = reel
         self.assertEqual(st, Gimp.PDBStatusType.SUCCESS, err)
         self.assertEqual(nouvelles_images(n0), [], "l'image rechargée est refermée")
-        px = bytes(anim.layers[0].buffer.data)
+        px = anim.layers[0].buffer.bgra()
         self.assertIn(bytes((255, 0, 0, 255)), {px[k:k + 4] for k in range(0, len(px), 4)})
 
     def test_modification_origine_introuvable(self):
@@ -678,6 +686,92 @@ class Greffon(unittest.TestCase):
         self.assertIn("parasite refusé", faux_gimp.MESSAGES[0])
         with open(os.path.join(PROFIL, greffon.LOG_FILE), encoding="utf-8") as f:
             self.assertIn("parasite refusé", f.read())
+
+    def test_lecture_de_gimp_desactivee_par_defaut(self):
+        self.assertFalse(core.DEFAULTS["lecture"])
+
+    def test_calque_unique_lu_sans_copier_l_image(self):
+        image, calque = faux_gimp.image_avec_calque(rgba_uni(30, 20, ROUGE), 30, 20)
+        del faux_gimp.DUPLICATIONS[:]
+        st, err = lancer(image, settings=json.dumps(images(4)))
+        self.assertEqual(st, Gimp.PDBStatusType.SUCCESS, err)
+        self.assertEqual(faux_gimp.DUPLICATIONS, [], "photo simple : aucune copie de l'image")
+
+    def test_copie_et_fusion_quand_il_le_faut(self):
+        for regle in ("opacite", "plusieurs", "mode", "masque"):
+            image, calque = faux_gimp.image_avec_calque(rgba_uni(30, 20, ROUGE), 30, 20)
+            if regle == "opacite":
+                calque.opacity = 50.0
+            elif regle == "mode":
+                calque.mode = Gimp.LayerMode.MULTIPLY
+            elif regle == "masque":
+                calque.mask = object()
+            else:
+                image.insert_layer(faux_gimp.FauxLayer(image, "Texte", 30, 20), None, 0)
+            del faux_gimp.DUPLICATIONS[:]
+            st, err = lancer(image, settings=json.dumps(images(4)))
+            self.assertEqual(st, Gimp.PDBStatusType.SUCCESS, err)
+            self.assertEqual(len(faux_gimp.DUPLICATIONS), 1, regle)
+
+    def test_images_sans_transparence_si_le_fond_est_opaque(self):
+        image, calque = faux_gimp.image_avec_calque(rgba_uni(20, 10, ROUGE), 20, 10)
+        n0 = len(faux_gimp.IMAGES)
+        lancer(image, settings=json.dumps(images(4)))
+        self.assertEqual({l.type for l in nouvelles_images(n0)[0].layers},
+                         {Gimp.ImageType.RGB_IMAGE})
+        image, calque = faux_gimp.image_avec_calque(rgba_uni(20, 10, (200, 20, 20, 120)), 20, 10)
+        n0 = len(faux_gimp.IMAGES)
+        lancer(image, settings=json.dumps(images(4)))
+        self.assertEqual({l.type for l in nouvelles_images(n0)[0].layers},
+                         {Gimp.ImageType.RGBA_IMAGE}, "fond transparent : la transparence reste")
+
+    def test_formats_natifs_de_gimp(self):
+        """Opaque : lecture et écriture au format propre de GIMP, sans conversion de couleurs."""
+        cas = [("RVBA opaque", 4, rgba_uni(20, 10, ROUGE), "R'G'B'A u8"),
+               ("RVB", 3, bytes((200, 20, 20)) * 200, "R'G'B' u8")]
+        for nom, canaux, octets_, attendu in cas:
+            image = faux_gimp.FauxImage(20, 10)
+            calque = faux_gimp.FauxLayer(image, "Photo", 20, 10)
+            calque.buffer = faux_gimp.FauxBuffer(20, 10, canaux, octets_)
+            image.insert_layer(calque, None, 0)
+            image.set_selected_layers([calque])
+            del faux_gimp.LECTURES[:], faux_gimp.ECRITURES[:]
+            n0 = len(faux_gimp.IMAGES)
+            st, err = lancer(image, settings=json.dumps(images(4, densite=1.0)))
+            self.assertEqual(st, Gimp.PDBStatusType.SUCCESS, err)
+            self.assertEqual(faux_gimp.LECTURES, [attendu], nom)
+            self.assertEqual(set(faux_gimp.ECRITURES), {"R'G'B' u8"}, nom)
+            px = nouvelles_images(n0)[0].layers[-1].buffer.bgra()
+            self.assertIn(bytes((20, 20, 200, 255)), {px[k:k + 4] for k in range(0, len(px), 4)}, nom)
+
+    def test_chrono_de_la_creation(self):
+        cible = faux_gimp.FauxImage(40, 30)
+        p = core.normalize(images(4))
+        prep = core.prepare(p, 40, 30)
+        chrono = {}
+        greffon.build_frames(cible, prep, p, [fond_uni(40, 30)], None,
+                             greffon.SansFenetre(4, (40, 30)), 0, chrono)
+        self.assertEqual(set(chrono), {"calcul", "écriture", "progression"})
+        self.assertGreater(chrono["calcul"], 0)
+        self.assertGreater(chrono["écriture"], 0)
+
+    def test_transparence_partielle_confiee_a_gimp(self):
+        image, calque = faux_gimp.image_avec_calque(rgba_uni(20, 10, (200, 20, 20, 120)), 20, 10)
+        del faux_gimp.LECTURES[:], faux_gimp.ECRITURES[:]
+        lancer(image, settings=json.dumps(images(4, densite=1.0)))
+        self.assertEqual(faux_gimp.LECTURES, ["R'G'B'A u8", "cairo-ARGB32"])
+        self.assertEqual(set(faux_gimp.ECRITURES), {"cairo-ARGB32"})
+
+    def test_journal_des_durees(self):
+        image, calque = faux_gimp.image_avec_calque(rgba_uni(20, 10, ROUGE), 20, 10)
+        for _k in range(greffon.TIME_LINES + 3):
+            lancer(image, settings=json.dumps(images(4)))
+        with open(os.path.join(PROFIL, greffon.TIME_FILE), encoding="utf-8") as f:
+            lignes = f.read().splitlines()
+        self.assertEqual(len(lignes), greffon.TIME_LINES, "journal borné")
+        for mot in ("démarrage", "lecture", "taille 20x10", "images 4", "création",
+                    "dont calcul", "dont écriture", "dont progression", "affichage"):
+            self.assertIn(mot, lignes[-1])
 
     def test_reglages_illisibles(self):
         image, calque = faux_gimp.image_avec_calque(rgba_uni(10, 10, ROUGE), 10, 10)
@@ -796,6 +890,25 @@ class Fenetre(unittest.TestCase):
         finally:
             core.LANGUE = ancien
 
+    def test_calques_de_l_animation_lus_seulement_a_la_demande(self):
+        lus = []
+
+        def charger():
+            lus.append(1)
+            return [fond_uni(160, 100, (0, k / 4.0, 0)) for k in range(3)]
+        lazy = greffon.LazyFrames(charger, 3)
+        d = greffon.Dialogue((160, 100), core.normalize({"source": "fixe"}), fond_uni(160, 100),
+                             lazy, None)
+        self.attendre(300)
+        self.assertEqual(lus, [], "image fixe : les calques ne sont pas lus")
+        self.assertTrue(d.rows["source"][1].get_sensitive(), "3 calques : le choix reste possible")
+        d.widgets["source"][1].set_active_id("anim")
+        self.attendre(300)
+        self.assertEqual(lus, [1])
+        self.assertEqual(d.frames_count() % 3, 0)
+        d.stop()
+        d.dlg.destroy()
+
     def test_grises(self):
         d = self.dialogue(nb_calques=1, mask=None)
         self.assertFalse(d.rows["source"][1].get_sensitive())
@@ -889,6 +1002,7 @@ class Fenetre(unittest.TestCase):
             dlg.widgets["profondeur"][1].set_value(0)
             dlg.widgets["delai"][1].set_value(200)
             dlg.widgets["chute"][1].set_value(1.0)
+            dlg.widgets["lecture"][1].set_active(True)
         (st, err), anims, lus = self._interactif(regler)
         self.assertEqual(st, Gimp.PDBStatusType.SUCCESS, err)
         self.assertEqual(len(anims), 1)
@@ -906,7 +1020,11 @@ class Fenetre(unittest.TestCase):
         reel_run = greffon.Dialogue.run
 
         def run_auto(dlg):
-            GLib.timeout_add(100, lambda: dlg.dlg.response(Gtk.ResponseType.OK) and False)
+            def valider():
+                dlg.widgets["lecture"][1].set_active(True)
+                dlg.dlg.response(Gtk.ResponseType.OK)
+                return False
+            GLib.timeout_add(100, valider)
             return reel_run(dlg)
         greffon.Dialogue.run = run_auto
         try:

@@ -71,15 +71,43 @@ l'exemple.*
      chmod +x ~/.config/GIMP/3.0/plug-ins/chute-de-neige/chute-de-neige.py
      ```
 
-     Avec GIMP en Flatpak : `~/.var/app/org.gimp.GIMP/config/GIMP/3.0/plug-ins/`.
-2. Le numéro peut être `3.2` selon votre version. Le chemin exact se lit dans
+     Avec GIMP 3.0 en Flatpak : `~/.var/app/org.gimp.GIMP/config/GIMP/3.0/plug-ins/`.
+     Depuis GIMP 3.2, la version Flatpak utilise elle aussi `~/.config/GIMP/3.2/plug-ins/`.
+2. **Chaque version a son propre dossier** : `3.0` pour GIMP 3.0, `3.2` pour
+   GIMP 3.2. Un greffon copié pour GIMP 3.0 n'est pas vu par GIMP 3.2 :
+   copiez-le aussi dans le dossier `3.2`. Le chemin exact se lit dans
    **Édition ▸ Préférences ▸ Dossiers ▸ Greffons**.
 3. Le dossier doit garder le nom **`chute-de-neige`**, celui du script :
    sinon GIMP ne montre pas le greffon.
 4. Redémarrez GIMP. Le greffon est dans **Filtres ▸ Animation ▸ Chute de neige…**
 
-Si le menu n'apparaît pas, lancez GIMP depuis un terminal : le message
-d'erreur du greffon s'y affiche.
+### Le greffon n'apparaît pas dans le menu
+
+Vérifiez dans cet ordre :
+
+1. **La version de GIMP** (**Aide ▸ À propos**) : il faut GIMP **3.0 ou
+   plus récent**. Le greffon ne fonctionne pas avec GIMP 2.10.
+2. **Le nom du dossier** : `chute-de-neige`, exactement comme le script. Un
+   dossier `chute-de-neige-main` (bouton « Download ZIP » de GitHub) n'est pas
+   vu.
+3. **Sous Linux et macOS : le droit d'exécution.** GIMP ignore sans rien dire
+   un script qui n'est pas exécutable, et une décompression ou une copie peut
+   faire perdre ce droit. Dans un terminal :
+
+   ```bash
+   chmod +x ~/.config/GIMP/3.0/plug-ins/chute-de-neige/chute-de-neige.py
+   ```
+
+   Adaptez le chemin : `3.2` au lieu de `3.0` pour GIMP 3.2 (y compris en
+   Flatpak), ou `~/.var/app/org.gimp.GIMP/config/GIMP/3.0/plug-ins/` pour
+   GIMP 3.0 en Flatpak. Puis redémarrez GIMP.
+4. **Le bon dossier** : celui qu'indique **Édition ▸ Préférences ▸ Dossiers ▸
+   Greffons**.
+5. **Python dans GIMP** : **Filtres ▸ Développement ▸ Python-Fu ▸ Console**
+   doit exister. Sinon, votre GIMP a été installé sans la prise en charge des
+   greffons Python : la version Flatpak l'inclut.
+6. **Le message d'erreur** : lancez GIMP depuis un terminal avec
+   `gimp --verbose` ; une erreur du greffon s'affiche au démarrage.
 
 ## Utilisation
 

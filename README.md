@@ -69,15 +69,42 @@ Labels below are given in English, with the French name in brackets.
      chmod +x ~/.config/GIMP/3.0/plug-ins/chute-de-neige/chute-de-neige.py
      ```
 
-     With the Flatpak: `~/.var/app/org.gimp.GIMP/config/GIMP/3.0/plug-ins/`.
-2. The number may be `3.2` depending on your version. The exact path is shown
-   in **Edit ▸ Preferences ▸ Folders ▸ Plug-ins**.
+     With the GIMP 3.0 Flatpak: `~/.var/app/org.gimp.GIMP/config/GIMP/3.0/plug-ins/`.
+     Since GIMP 3.2, the Flatpak also uses `~/.config/GIMP/3.2/plug-ins/`.
+2. **Each version has its own folder**: `3.0` for GIMP 3.0, `3.2` for
+   GIMP 3.2. A plug-in copied for GIMP 3.0 is not seen by GIMP 3.2: copy it
+   into the `3.2` folder too. The exact path is shown in
+   **Edit ▸ Preferences ▸ Folders ▸ Plug-ins**.
 3. The folder must keep the name **`chute-de-neige`**, the same as the
    script, or GIMP will not show the plug-in.
 4. Restart GIMP. The plug-in is in **Filters ▸ Animation ▸ Snowfall…** (*Chute de neige…* in French)
 
-If the menu entry does not appear, start GIMP from a terminal: the plug-in's
-error message is printed there.
+### The plug-in does not appear in the menu
+
+Check, in this order:
+
+1. **GIMP's version** (**Help ▸ About**): you need GIMP **3.0 or later**. The
+   plug-in does not work with GIMP 2.10.
+2. **The folder name**: `chute-de-neige`, exactly like the script. A
+   `chute-de-neige-main` folder (GitHub's "Download ZIP" button) is not seen.
+3. **On Linux and macOS: the executable bit.** GIMP silently ignores a script
+   that is not executable, and unzipping or copying can drop that bit. In a
+   terminal:
+
+   ```bash
+   chmod +x ~/.config/GIMP/3.0/plug-ins/chute-de-neige/chute-de-neige.py
+   ```
+
+   Adjust the path: `3.2` instead of `3.0` for GIMP 3.2 (Flatpak included),
+   or `~/.var/app/org.gimp.GIMP/config/GIMP/3.0/plug-ins/` for the GIMP 3.0
+   Flatpak. Then restart GIMP.
+4. **The right folder**: the one shown in **Edit ▸ Preferences ▸ Folders ▸
+   Plug-ins**.
+5. **Python in GIMP**: **Filters ▸ Development ▸ Python-Fu ▸ Console** must
+   exist. If not, your GIMP was installed without Python plug-in support: the
+   Flatpak includes it.
+6. **The error message**: start GIMP from a terminal with `gimp --verbose`;
+   a plug-in error is printed at start-up.
 
 ## Usage
 

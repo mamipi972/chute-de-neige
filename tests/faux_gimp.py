@@ -36,6 +36,9 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MESSAGES = []
 IMAGES = []             # toutes les images créées (pour retrouver la nouvelle animation)
 HORS_GROUPE = []        # modifications faites hors d'un groupe d'annulation ouvert
+DUPLICATIONS = []       # images copiées par image.duplicate() (lecture lente dans GIMP)
+LECTURES = []           # formats demandés à buffer.get
+ECRITURES = []          # formats donnés à buffer.set
 PROGRES = []
 FICHIERS = {}           # chemin -> fonction qui fabrique l'image (Gimp.file_load)
 PROCS_PDB = {}          # nom -> fonction appelée par proc.run(cfg)
@@ -71,10 +74,11 @@ class FauxBuffer:
     def __init__(self, w, h, channels=4, data=None):
         self.w, self.h, self.channels = w, h, channels
         self.data = bytearray(data) if data is not None else bytearray(w * h * channels)
-        self.fmt = "R'G'B'A u8" if channels == 4 else "Y u8"
+        self.fmt = {4: "R'G'B'A u8", 3: "R'G'B' u8"}.get(channels, "Y u8")
 
     def get(self, rect, scale, fmt, abyss):
         assert scale == 1.0, "le greffon lit toujours à l'échelle 1"
+        LECTURES.append(fmt)
         if fmt == "cairo-ARGB32" and self.fmt == "R'G'B'A u8":
             # conversion de babl : RGBA droit -> BGRA prémultiplié
             brut = self._get_raw(rect)
@@ -103,12 +107,24 @@ class FauxBuffer:
         return bytes(out)
 
     def set(self, rect, fmt, data):
-        assert fmt in ("cairo-ARGB32", "R'aG'aB'aA u8"), fmt
+        assert fmt in ("cairo-ARGB32", "R'aG'aB'aA u8", "R'G'B' u8"), fmt
         assert (rect.width, rect.height) == (self.w, self.h)
-        assert len(data) == self.w * self.h * 4, "taille du tampon : %d octets attendus, %d reçus" % (
-            self.w * self.h * 4, len(data))
+        c = 3 if fmt == "R'G'B' u8" else 4
+        assert len(data) == self.w * self.h * c, "taille du tampon : %d octets attendus, %d reçus" % (
+            self.w * self.h * c, len(data))
+        ECRITURES.append(fmt)
         self.data = bytearray(data)
+        self.channels = c
         self.fmt = fmt
+
+    def bgra(self):
+        """Pixels en BGRA (ordre de cairo), quel que soit le format du dépôt."""
+        if self.fmt == "R'G'B' u8":
+            out = bytearray(self.w * self.h * 4)
+            out[0::4], out[1::4], out[2::4] = self.data[2::3], self.data[1::3], self.data[0::3]
+            out[3::4] = b"\xff" * (self.w * self.h)
+            return bytes(out)
+        return bytes(self.data)
 
     def flush(self):
         pass
@@ -182,13 +198,33 @@ class FauxLayer(FauxItem):
 
     @classmethod
     def new(cls, image, name, w, h, ltype, opacity, mode):
-        return cls(image, name, w, h)
+        layer = cls(image, name, w, h)
+        layer.type = ltype
+        return layer
 
     def get_width(self):
         return self.w
 
     def get_height(self):
         return self.h
+
+    def get_visible(self):
+        return self.visible
+
+    def get_opacity(self):
+        return getattr(self, "opacity", 100.0)
+
+    def get_mode(self):
+        return getattr(self, "mode", 0)
+
+    def get_mask(self):
+        return getattr(self, "mask", None)
+
+    def is_group(self):
+        return False
+
+    def has_alpha(self):
+        return self.buffer.channels == 4
 
     def get_offsets(self):
         return (True, self.ox, self.oy)
@@ -347,6 +383,7 @@ class FauxImage:
         self.parasites[par.name] = par
 
     def duplicate(self):
+        DUPLICATIONS.append(self)
         d = FauxImage(self.w, self.h, self.gray)
         for l in self.layers:
             c = FauxLayer(d, l.name, l.w, l.h, l.buffer.data)
@@ -573,7 +610,7 @@ def _gimp_module():
     m.PDBStatusType = PDBStatusType
     m.RunMode = RunMode
     m.ImageType = _Enum("RGB_IMAGE", "RGBA_IMAGE", "GRAY_IMAGE", "GRAYA_IMAGE")
-    m.LayerMode = _Enum("NORMAL")
+    m.LayerMode = _Enum("NORMAL", "NORMAL_LEGACY", "MULTIPLY")
     m.TextJustification = _Enum("LEFT", "RIGHT", "CENTER", "FILL")
     m.ChannelOps = _Enum("ADD", "SUBTRACT", "REPLACE", "INTERSECT")
     m.PathStrokeType = _Enum("BEZIER")
